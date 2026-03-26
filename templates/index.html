@@ -1,28 +1,629 @@
-<!-- templates/index.html -->
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Dragon Real Estate Price Predictor</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon Real Estate — Boston House Price Predictor</title>
+    <meta name="description" content="Predict Boston housing prices using a Random Forest machine learning model. Enter neighborhood and property details to get an instant price estimate.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ──────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --navy-900: #0b1120;
+            --navy-800: #111827;
+            --navy-700: #1e293b;
+            --navy-600: #2a3a52;
+            --navy-500: #334155;
+            --gold-400: #f6c343;
+            --gold-500: #eab308;
+            --gold-600: #ca8a04;
+            --white: #ffffff;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --green-500: #22c55e;
+            --green-600: #16a34a;
+            --green-bg: #052e16;
+            --green-border: #166534;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow-card: 0 4px 24px rgba(0,0,0,0.25);
+            --shadow-input: 0 2px 8px rgba(0,0,0,0.12);
+            --transition: 0.25s cubic-bezier(.4,0,.2,1);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--navy-900);
+            color: var(--gray-100);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ── Background Pattern ────────────────────────────── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 0%, rgba(246,195,67,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(59,130,246,0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Hero Section ──────────────────────────────────── */
+        .hero {
+            text-align: center;
+            padding: 60px 0 40px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(246,195,67,0.1);
+            border: 1px solid rgba(246,195,67,0.25);
+            color: var(--gold-400);
+            padding: 6px 18px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+
+        .hero h1 {
+            font-size: clamp(1.8rem, 5vw, 2.8rem);
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--white) 0%, var(--gray-300) 50%, var(--gold-400) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 0.95rem;
+            color: var(--gray-400);
+            font-weight: 400;
+            margin-bottom: 8px;
+        }
+
+        .hero-desc {
+            font-size: 1rem;
+            color: var(--gray-300);
+            max-width: 600px;
+            margin: 16px auto 0;
+            line-height: 1.7;
+        }
+
+        /* ── Section Cards ─────────────────────────────────── */
+        .section-card {
+            background: linear-gradient(145deg, rgba(30,41,59,0.7), rgba(17,24,39,0.9));
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: var(--radius);
+            padding: 32px 28px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-card);
+            transition: border-color var(--transition);
+        }
+
+        .section-card:hover {
+            border-color: rgba(246,195,67,0.15);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .section-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .section-icon.neighborhood {
+            background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05));
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+        .section-icon.property {
+            background: linear-gradient(135deg, rgba(246,195,67,0.2), rgba(246,195,67,0.05));
+            border: 1px solid rgba(246,195,67,0.2);
+        }
+        .section-icon.environment {
+            background: linear-gradient(135deg, rgba(34,197,94,0.2), rgba(34,197,94,0.05));
+            border: 1px solid rgba(34,197,94,0.2);
+        }
+
+        .section-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--white);
+        }
+
+        .section-title-hint {
+            font-size: 0.8rem;
+            color: var(--gray-400);
+            font-weight: 400;
+        }
+
+        /* ── Form Grid ─────────────────────────────────────── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        /* ── Input Groups ──────────────────────────────────── */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--gray-200);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .input-label .label-tag {
+            font-size: 0.65rem;
+            color: var(--gray-400);
+            background: rgba(255,255,255,0.05);
+            padding: 1px 7px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-family: 'Inter', monospace;
+        }
+
+        .input-field {
+            background: rgba(11,17,32,0.6);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            color: var(--white);
+            transition: all var(--transition);
+            box-shadow: var(--shadow-input);
+            width: 100%;
+        }
+
+        .input-field::placeholder {
+            color: var(--gray-500);
+            font-weight: 400;
+        }
+
+        .input-field:hover {
+            border-color: rgba(255,255,255,0.15);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--gold-400);
+            box-shadow: 0 0 0 3px rgba(246,195,67,0.12), var(--shadow-input);
+        }
+
+        .input-hint {
+            font-size: 0.72rem;
+            color: var(--gray-500);
+            line-height: 1.4;
+            padding-left: 2px;
+        }
+
+        /* ── CHAS Toggle Style ─────────────────────────────── */
+        .chas-options {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chas-options label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 16px;
+            background: rgba(11,17,32,0.6);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--gray-300);
+            transition: all var(--transition);
+            box-shadow: var(--shadow-input);
+        }
+
+        .chas-options label:hover {
+            border-color: rgba(255,255,255,0.15);
+        }
+
+        .chas-options input[type="radio"] {
+            display: none;
+        }
+
+        .chas-options input[type="radio"]:checked + label {
+            border-color: var(--gold-400);
+            background: rgba(246,195,67,0.08);
+            color: var(--gold-400);
+            font-weight: 600;
+        }
+
+        /* ── Submit Button ─────────────────────────────────── */
+        .submit-section {
+            margin: 8px 0 24px;
+        }
+
+        .submit-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 18px 32px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            color: var(--navy-900);
+            background: linear-gradient(135deg, var(--gold-400) 0%, var(--gold-500) 50%, var(--gold-600) 100%);
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all var(--transition);
+            box-shadow: 0 4px 20px rgba(246,195,67,0.25);
+            letter-spacing: 0.01em;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(246,195,67,0.35);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn .btn-icon {
+            font-size: 1.3rem;
+        }
+
+        /* ── Result Box ────────────────────────────────────── */
+        .result-card {
+            background: linear-gradient(145deg, rgba(5,46,22,0.6), rgba(22,101,52,0.15));
+            border: 1.5px solid var(--green-border);
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            margin-bottom: 32px;
+            text-align: center;
+            box-shadow: 0 4px 24px rgba(34,197,94,0.08);
+            animation: fadeSlideIn 0.5s ease-out;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-icon {
+            font-size: 2.4rem;
+            margin-bottom: 8px;
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: var(--gray-400);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+
+        .result-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--green-500);
+            line-height: 1.3;
+        }
+
+        /* ── Footer ────────────────────────────────────────── */
+        .footer {
+            text-align: center;
+            padding: 40px 0 32px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .footer p {
+            font-size: 0.78rem;
+            color: var(--gray-500);
+            line-height: 1.8;
+        }
+
+        .footer .footer-sep {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            background: var(--gray-500);
+            border-radius: 50%;
+            margin: 0 8px;
+            vertical-align: middle;
+            opacity: 0.5;
+        }
+
+        /* ── Responsive ────────────────────────────────────── */
+        @media (max-width: 600px) {
+            .hero { padding: 40px 0 28px; }
+            .section-card { padding: 24px 18px; }
+            .form-grid { grid-template-columns: 1fr; gap: 16px; }
+            .result-card { padding: 24px 20px; }
+            .submit-btn { padding: 16px 24px; font-size: 1rem; }
+        }
+    </style>
 </head>
 <body>
-    <h1>Dragon Real Estate Price Prediction</h1>
-    <form action="/predict" method="POST">
-        <input type="text" name="CRIM"    placeholder="CRIM"    required/><br>
-        <input type="text" name="ZN"      placeholder="ZN"      required/><br>
-        <input type="text" name="INDUS"   placeholder="INDUS"   required/><br>
-        <input type="text" name="CHAS"    placeholder="CHAS"    required/><br>
-        <input type="text" name="NOX"     placeholder="NOX"     required/><br>
-        <input type="text" name="RM"      placeholder="RM"      required/><br>
-        <input type="text" name="AGE"     placeholder="AGE"     required/><br>
-        <input type="text" name="DIS"     placeholder="DIS"     required/><br>
-        <input type="text" name="RAD"     placeholder="RAD"     required/><br>
-        <input type="text" name="TAX"     placeholder="TAX"     required/><br>
-        <input type="text" name="PTRATIO" placeholder="PTRATIO" required/><br>
-        <input type="text" name="B"       placeholder="B"       required/><br>
-        <input type="text" name="LSTAT"   placeholder="LSTAT"   required/><br>
-        <input type="text" name="TPM"     placeholder="TPM (TAX/RM)" required/><br>
-        <button type="submit">Predict Price</button>
-    </form>
-    <h3>{{ prediction_text }}</h3>
+
+    <div class="container">
+
+        <!-- ═══════════════ HERO ═══════════════ -->
+        <section class="hero">
+            <div class="hero-badge">🐉 Machine Learning Powered</div>
+            <h1>Dragon Real Estate<br>Boston House Price Predictor</h1>
+            <p class="hero-subtitle">Based on the Boston Housing Dataset (Harrison &amp; Rubinfeld, 1978)</p>
+            <p class="hero-desc">
+                Enter details about a neighborhood and property below, and our Random Forest model
+                will estimate the median home value (MEDV) in thousands of dollars.
+            </p>
+        </section>
+
+        <form action="/predict" method="POST">
+
+            <!-- ═══════════════ NEIGHBORHOOD INFO ═══════════════ -->
+            <div class="section-card">
+                <div class="section-header">
+                    <div class="section-icon neighborhood">🏘️</div>
+                    <div>
+                        <div class="section-title">Neighborhood Info</div>
+                        <div class="section-title-hint">Crime, zoning, industry &amp; access</div>
+                    </div>
+                </div>
+                <div class="form-grid">
+
+                    <div class="input-group">
+                        <label class="input-label" for="crim">
+                            Crime Rate <span class="label-tag">CRIM</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="crim" name="CRIM" placeholder="e.g. 0.00632"
+                               title="Per capita crime rate by town" required>
+                        <span class="input-hint">Range: 0.006 – 89</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="zn">
+                            Zoned Land <span class="label-tag">ZN</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="zn" name="ZN" placeholder="e.g. 18.0"
+                               title="Proportion of residential land zoned for large lots" required>
+                        <span class="input-hint">% of residential land for large lots (0 – 100)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="indus">
+                            Industry <span class="label-tag">INDUS</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="indus" name="INDUS" placeholder="e.g. 2.31"
+                               title="Proportion of non-retail business acres per town" required>
+                        <span class="input-hint">% non-retail business acres (0.46 – 27.74)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">
+                            Charles River <span class="label-tag">CHAS</span>
+                        </label>
+                        <div class="chas-options">
+                            <input type="radio" id="chas-no" name="CHAS" value="0" checked>
+                            <label for="chas-no">✗&nbsp; No</label>
+                            <input type="radio" id="chas-yes" name="CHAS" value="1">
+                            <label for="chas-yes">✓&nbsp; Yes</label>
+                        </div>
+                        <span class="input-hint">Does property border Charles River?</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="rad">
+                            Highway Access <span class="label-tag">RAD</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="rad" name="RAD" placeholder="e.g. 1"
+                               title="Index of accessibility to radial highways" required>
+                        <span class="input-hint">Accessibility index (1 – 24)</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ═══════════════ PROPERTY DETAILS ═══════════════ -->
+            <div class="section-card">
+                <div class="section-header">
+                    <div class="section-icon property">🏠</div>
+                    <div>
+                        <div class="section-title">Property Details</div>
+                        <div class="section-title-hint">Rooms, age, tax &amp; school quality</div>
+                    </div>
+                </div>
+                <div class="form-grid">
+
+                    <div class="input-group">
+                        <label class="input-label" for="rm">
+                            Rooms <span class="label-tag">RM</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="rm" name="RM" placeholder="e.g. 6.575"
+                               title="Average number of rooms per dwelling" required>
+                        <span class="input-hint">Average rooms per dwelling (3.5 – 8.8)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="age">
+                            Building Age <span class="label-tag">AGE</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="age" name="AGE" placeholder="e.g. 65.2"
+                               title="Proportion of owner-occupied units built prior to 1940" required>
+                        <span class="input-hint">% of homes built before 1940 (0 – 100)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="tax">
+                            Property Tax <span class="label-tag">TAX</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="tax" name="TAX" placeholder="e.g. 296"
+                               title="Full-value property tax rate per $10,000" required>
+                        <span class="input-hint">Tax rate per $10,000 (187 – 711)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="ptratio">
+                            School Quality <span class="label-tag">PTRATIO</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="ptratio" name="PTRATIO" placeholder="e.g. 15.3"
+                               title="Pupil-teacher ratio by town" required>
+                        <span class="input-hint">Pupil-teacher ratio (12.6 – 22)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="tpm">
+                            Tax Per Room <span class="label-tag">TPM</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="tpm" name="TPM" placeholder="e.g. 45.04"
+                               title="Tax divided by average rooms (TAX ÷ RM)" required>
+                        <span class="input-hint">Compute: TAX ÷ RM (approx 25 – 90)</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ═══════════════ ENVIRONMENT ═══════════════ -->
+            <div class="section-card">
+                <div class="section-header">
+                    <div class="section-icon environment">🌿</div>
+                    <div>
+                        <div class="section-title">Environment</div>
+                        <div class="section-title-hint">Air quality, distance &amp; demographics</div>
+                    </div>
+                </div>
+                <div class="form-grid">
+
+                    <div class="input-group">
+                        <label class="input-label" for="nox">
+                            Air Pollution <span class="label-tag">NOX</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="nox" name="NOX" placeholder="e.g. 0.538"
+                               title="Nitric oxide concentration (parts per 10 million)" required>
+                        <span class="input-hint">NOx concentration in ppm/10 (0.385 – 0.871)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="dis">
+                            Job Distance <span class="label-tag">DIS</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="dis" name="DIS" placeholder="e.g. 4.09"
+                               title="Weighted distance to five Boston employment centres" required>
+                        <span class="input-hint">Distance to employment centres (1.1 – 12.1)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="b">
+                            B Index <span class="label-tag">B</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="b" name="B" placeholder="e.g. 396.9"
+                               title="1000(Bk − 0.63)² where Bk is the proportion of Black residents" required>
+                        <span class="input-hint">1000(Bk − 0.63)² demographic index (0.32 – 396.9)</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="lstat">
+                            Lower Status Pop <span class="label-tag">LSTAT</span>
+                        </label>
+                        <input class="input-field" type="number" step="any"
+                               id="lstat" name="LSTAT" placeholder="e.g. 4.98"
+                               title="Percentage lower status of the population" required>
+                        <span class="input-hint">% lower status population (1.73 – 37.97)</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ═══════════════ SUBMIT ═══════════════ -->
+            <div class="submit-section">
+                <button type="submit" class="submit-btn" id="predict-btn">
+                    <span class="btn-icon">🔮</span>
+                    Predict House Price
+                </button>
+            </div>
+
+        </form>
+
+        <!-- ═══════════════ RESULT ═══════════════ -->
+        {% if prediction_text %}
+        <div class="result-card" id="result-box">
+            <div class="result-icon">🏠</div>
+            <div class="result-label">Predicted Value</div>
+            <div class="result-value">{{ prediction_text }}</div>
+        </div>
+        {% endif %}
+
+        <!-- ═══════════════ FOOTER ═══════════════ -->
+        <footer class="footer">
+            <p>
+                Dataset source: StatLib, Carnegie Mellon University (1993)
+                <span class="footer-sep"></span>
+                Model: Random Forest Regressor
+                <span class="footer-sep"></span>
+                Built with Flask &amp; scikit-learn
+            </p>
+        </footer>
+
+    </div>
+
 </body>
 </html>
